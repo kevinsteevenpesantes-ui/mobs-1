@@ -32,7 +32,7 @@ jobs:
         run: rm -rf .gradle/loom-cache
 
       - name: Compile and build JAR
-        run: gradle --no-daemon build --stacktrace
+        run: gradle --no-daemon jar --stacktrace
 
       - name: List built JARs
         run: ls -la build/libs/
