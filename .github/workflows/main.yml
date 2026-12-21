@@ -25,6 +25,14 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Inspect gradle.properties and Fabric Meta
+        run: |
+          cat gradle.properties
+          echo "--- Game versions (head) ---"
+          curl -fsSL https://meta.fabricmc.net/v2/versions/game | head -c 1500; echo
+          echo "--- Yarn for 26.1.2 ---"
+          curl -fsSL https://meta.fabricmc.net/v2/versions/yarn/26.1.2 || true
+
       - name: Clean stale Loom lock if present
         run: rm -rf .gradle/loom-cache
 
