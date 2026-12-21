@@ -39,13 +39,13 @@ public class GrimbralEntities {
         FabricDefaultAttributeRegistry.register(REY_RATA, ReyRataEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(ADOSADO, AdosadoEntity.createAttributes());
 
-        registerSpawnEgg("devorador_spawn_egg", DEVORADOR, 0x2b1d1d, 0x8a1c1c);
-        registerSpawnEgg("desollado_spawn_egg", DESOLLADO, 0x6e2a2a, 0xd8b4b4);
-        registerSpawnEgg("vigia_spawn_egg", VIGIA, 0x1c222b, 0xc9d6df);
-        registerSpawnEgg("campanero_ciego_spawn_egg", CAMPANERO_CIEGO, 0x3b332b, 0xd4a338);
-        registerSpawnEgg("fermentado_spawn_egg", FERMENTADO, 0x3a4a2a, 0x99b85c);
-        registerSpawnEgg("rey_rata_spawn_egg", REY_RATA, 0x2e2a27, 0x5c8a3c);
-        registerSpawnEgg("adosado_spawn_egg", ADOSADO, 0x453b35, 0x9e8c7f);
+        registerSpawnEgg("devorador_spawn_egg", DEVORADOR);
+        registerSpawnEgg("desollado_spawn_egg", DESOLLADO);
+        registerSpawnEgg("vigia_spawn_egg", VIGIA);
+        registerSpawnEgg("campanero_ciego_spawn_egg", CAMPANERO_CIEGO);
+        registerSpawnEgg("fermentado_spawn_egg", FERMENTADO);
+        registerSpawnEgg("rey_rata_spawn_egg", REY_RATA);
+        registerSpawnEgg("adosado_spawn_egg", ADOSADO);
     }
 
     private static <T extends Entity> EntityType<T> registerEntity(String name, EntityType.Builder<T> builder) {
@@ -54,10 +54,10 @@ public class GrimbralEntities {
         return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.build(key));
     }
 
-    private static void registerSpawnEgg(String name, EntityType<?> type, int primaryColor, int secondaryColor) {
+    private static void registerSpawnEgg(String name, EntityType<?> type) {
         Identifier id = Identifier.fromNamespaceAndPath("grimbralmob", name);
         ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id);
-        Item.Properties props = new Item.Properties().setId(key);
-        Registry.register(BuiltInRegistries.ITEM, key, new SpawnEggItem(type, primaryColor, secondaryColor, props));
+        Item.Properties props = new Item.Properties().setId(key).spawnEgg(type);
+        Registry.register(BuiltInRegistries.ITEM, key, new SpawnEggItem(props));
     }
 }
