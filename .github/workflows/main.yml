@@ -29,7 +29,7 @@ jobs:
         run: rm -rf .gradle/loom-cache
 
       - name: Compile and build JAR
-        run: gradle --no-daemon build --refresh-dependencies --stacktrace
+        run: gradle --no-daemon build --stacktrace
 
       - name: Upload built JAR
         uses: actions/upload-artifact@v4
