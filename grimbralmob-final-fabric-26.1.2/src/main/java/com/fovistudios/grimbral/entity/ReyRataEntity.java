@@ -1,5 +1,6 @@
 package com.fovistudios.grimbral.entity;
 
+import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
@@ -27,6 +28,7 @@ import net.minecraft.world.level.Level;
 
 public class ReyRataEntity extends Monster {
     private final ServerBossEvent bossEvent = new ServerBossEvent(
+            UUID.randomUUID(),
             Component.literal("El Rey Rata"),
             BossEvent.BossBarColor.GREEN,
             BossEvent.BossBarOverlay.NOTCHED_6
