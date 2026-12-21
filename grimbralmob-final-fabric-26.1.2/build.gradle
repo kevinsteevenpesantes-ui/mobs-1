@@ -1,5 +1,5 @@
 plugins {
-    id 'fabric-loom' version '1.15.0' // o el último release/snapshot en maven-metadata.xml
+    id 'fabric-loom' version '1.14.10'
     id 'maven-publish'
 }
 
