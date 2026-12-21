@@ -1,0 +1,40 @@
+name: Build GrimbralMob
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: grimbralmob-final-fabric-26.1.2
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Verify project structure
+        run: |
+          ls -la
+          find src/main/java -name "*.java" | sort
+
+      - name: Compile and build JAR
+        run: gradle --no-daemon build --stacktrace
+
+      - name: Upload built JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: grimbralmob-jar
+          path: grimbralmob-final-fabric-26.1.2/build/libs/*.jar
