@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "grimbralmob",
+  "version": "${version}",
+  "name": "GrimbralMob",
+  "description": "Horror mobs for GrimbralMob on Fabric 26.1.2.",
+  "authors": [
+    "FoviStudios"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.fovistudios.grimbral.GrimbralMobMod"
+    ],
+    "client": [
+      "com.fovistudios.grimbral.client.GrimbralMobClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "fabric-api": "*"
+  }
+}
