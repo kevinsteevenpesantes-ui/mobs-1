@@ -1,6 +1,11 @@
 package com.fovistudios.grimbral.client;
 
-import com.fovistudios.grimbral.client.model.*;
+import com.fovistudios.grimbral.client.model.campanero_ciego;
+import com.fovistudios.grimbral.client.model.desollado_ceniza;
+import com.fovistudios.grimbral.client.model.devorador_cienaga;
+import com.fovistudios.grimbral.client.model.fermentado;
+import com.fovistudios.grimbral.client.model.rey_rata;
+import com.fovistudios.grimbral.client.model.vigia_hueco;
 import com.fovistudios.grimbral.client.renderer.GrimbralMobRenderer;
 import com.fovistudios.grimbral.network.HorrorCuePayload;
 import com.fovistudios.grimbral.registry.GrimbralEntities;
@@ -35,8 +40,6 @@ public class GrimbralMobClient implements ClientModInitializer {
                 new GrimbralMobRenderer<>(ctx, desollado_ceniza::new, desollado_ceniza.LAYER_LOCATION, 0.7f, tex("textures/entity/desollado.png")));
         EntityRendererRegistry.register(GrimbralEntities.DEVORADOR, ctx ->
                 new GrimbralMobRenderer<>(ctx, devorador_cienaga::new, devorador_cienaga.LAYER_LOCATION, 0.85f, tex("textures/entity/devorador.png")));
-
-        // Para ADOSADO: si no tiene modelo propio, mantén temporalmente su registro actual o usa el modelo correspondiente.
 
         ClientPlayNetworking.registerGlobalReceiver(HorrorCuePayload.ID, (payload, context) -> {
             context.client().execute(() -> {
