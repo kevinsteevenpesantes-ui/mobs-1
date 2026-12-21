@@ -1,39 +1,59 @@
 package com.fovistudios.grimbral.entity;
-import com.fovistudios.grimbral.network.GrimbralHorrorNetworking;
-import net.minecraft.entity.*;
-import net.minecraft.entity.ai.goal.*;
-import net.minecraft.entity.attribute.*;
-import net.minecraft.entity.effect.*;
-import net.minecraft.entity.mob.HostileEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.world.World;
-public class DevoradorEntity extends HostileEntity {
-  private int stalkCd = 120;
-  public DevoradorEntity(EntityType<? extends HostileEntity> t, World w) { super(t, w); this.experiencePoints = 18; }
-  public static DefaultAttributeContainer.Builder createAttributes() {
-    return HostileEntity.createHostileAttributes().add(EntityAttributes.MAX_HEALTH, 55.0).add(EntityAttributes.ARMOR, 4.0)
-      .add(EntityAttributes.MOVEMENT_SPEED, 0.25).add(EntityAttributes.ATTACK_DAMAGE, 8.0).add(EntityAttributes.FOLLOW_RANGE, 22.0);
-  }
-  @Override protected void initGoals() {
-    this.goalSelector.add(1, new MeleeAttackGoal(this, 1.25, false));
-    this.goalSelector.add(2, new WanderAroundFarGoal(this, 0.8));
-    this.targetSelector.add(1, new ActiveTargetGoal<>(this, PlayerEntity.class, true));
-  }
-  @Override public void tick() {
-    super.tick();
-    if (this.getWorld() instanceof ServerWorld sw && this.getTarget() != null && --stalkCd <= 0) {
-      stalkCd = 180;
-      sw.spawnParticles(ParticleTypes.SMOKE, this.getX(), this.getY() + 1.1, this.getZ(), 12, 0.5, 0.5, 0.5, 0.02);
-      this.playSound(SoundEvents.ENTITY_WARDEN_HEARTBEAT, 1.5f, 0.7f);
-      GrimbralHorrorNetworking.sendCueNear(sw, this.getX(), this.getY(), this.getZ(), 18.0, "STALK_CUE", 0.35f, 16);
+
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+
+public class DevoradorEntity extends Monster {
+    public DevoradorEntity(EntityType<? extends Monster> type, Level level) {
+        super(type, level);
+        this.xpReward = 18;
     }
-  }
-  @Override public boolean tryAttack(ServerWorld w, Entity target) {
-    boolean h = super.tryAttack(w, target);
-    if (h && target instanceof LivingEntity le) le.addStatusEffect(new StatusEffectInstance(StatusEffects.HUNGER, 100, 1));
-    return h;
-  }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 56.0)
+                .add(Attributes.MOVEMENT_SPEED, 0.30)
+                .add(Attributes.ATTACK_DAMAGE, 8.5)
+                .add(Attributes.FOLLOW_RANGE, 30.0);
+    }
+
+    @Override
+    protected void registerGoals() {
+        this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.25, false));
+        this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.9));
+        this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0f));
+        this.goalSelector.addGoal(9, new RandomLookAroundGoal(this));
+        this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+    }
+
+    @Override
+    public boolean doHurtTarget(ServerLevel level, net.minecraft.world.entity.Entity target) {
+        boolean hit = super.doHurtTarget(level, target);
+        if (hit) {
+            this.playSound(SoundEvents.WARDEN_ATTACK_IMPACT, 1.0f, 0.8f);
+            level.sendParticles(ParticleTypes.SMOKE, this.getX(), this.getY() + 1.0, this.getZ(), 10, 0.3, 0.4, 0.3, 0.02);
+            if (target instanceof Player player) {
+                player.addEffect(new MobEffectInstance(MobEffects.HUNGER, 140, 1));
+            }
+        }
+        return hit;
+    }
 }
