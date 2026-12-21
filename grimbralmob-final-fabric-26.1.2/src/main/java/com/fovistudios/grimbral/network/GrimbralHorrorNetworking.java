@@ -1,13 +1,22 @@
 package com.fovistudios.grimbral.network;
-import com.fovistudios.grimbral.config.GrimbralSpawnConfig;
-import net.fabricmc.fabric.api.networking.v1.*;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-public final class GrimbralHorrorNetworking {
-  public static void registerServer(){PayloadTypeRegistry.playS2C().register(HorrorCuePayload.ID,HorrorCuePayload.CODEC);}
-  public static void sendCueNear(ServerWorld w,double x,double y,double z,double r,String cue,float i,int t){
-    if(!GrimbralSpawnConfig.isHorrorCuesEnabled())return;
-    HorrorCuePayload p=new HorrorCuePayload(cue,i,t); double r2=r*r;
-    for(ServerPlayerEntity sp:w.getPlayers())if(sp.squaredDistanceTo(x,y,z)<=r2)ServerPlayNetworking.send(sp,p);
-  }
+
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+
+public class GrimbralHorrorNetworking {
+    public static void initServer() {
+        PayloadTypeRegistry.playS2C().register(HorrorCuePayload.ID, HorrorCuePayload.CODEC);
+    }
+
+    public static void sendCueNear(ServerLevel level, double x, double y, double z, double radius, String cue, float intensity, int durationTicks) {
+        double r2 = radius * radius;
+        HorrorCuePayload payload = new HorrorCuePayload(cue, intensity, durationTicks);
+        for (ServerPlayer player : level.players()) {
+            if (player.distanceToSqr(x, y, z) <= r2) {
+                ServerPlayNetworking.send(player, payload);
+            }
+        }
+    }
 }
