@@ -5,8 +5,11 @@ on:
   push:
     branches: [ "main" ]
 
+permissions:
+  contents: write
+
 jobs:
-  validate:
+  build:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -16,17 +19,38 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Check Fabric Meta availability
-        run: |
-          cat gradle.properties
-          echo "--- Yarn 26.3 ---"
-          curl -fsSL https://meta.fabricmc.net/v2/versions/yarn/26.3 || true
-          echo "--- Yarn 26.4.1 ---"
-          curl -fsSL https://meta.fabricmc.net/v2/versions/yarn/26.4.1 || true
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
 
-      - name: Verify mod files and textures
-        run: |
-          test -f fabric.mod.json
-          test -f build.gradle
-          find src/main/java -name "*.java" | sort
-          find src/main/resources/assets -name "*.png" | sort
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Clean stale Loom lock if present
+        run: rm -rf .gradle/loom-cache
+
+      - name: Compile and build JAR
+        run: gradle --no-daemon build --stacktrace
+
+      - name: List built JARs
+        run: ls -la build/libs/
+
+      - name: Upload built JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: grimbralmob-jar
+          path: |
+            grimbralmob-final-fabric-26.1.2/build/libs/*.jar
+            !grimbralmob-final-fabric-26.1.2/build/libs/*-sources.jar
+            !grimbralmob-final-fabric-26.1.2/build/libs/*-dev.jar
+
+      - name: Publish JAR to GitHub Release
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            grimbralmob-final-fabric-26.1.2/build/libs/*.jar
+            !grimbralmob-final-fabric-26.1.2/build/libs/*-sources.jar
+            !grimbralmob-final-fabric-26.1.2/build/libs/*-dev.jar
