@@ -1,12 +1,19 @@
 package com.fovistudios.grimbral.client.model;
-// Made with Blockbench 5.2.4
-// Exported for Minecraft version 1.17 or later with Mojang mappings
-// Paste this class into your mod and generate all required imports
 
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.resources.Identifier;
 
-public class fermentado<T extends Entity> extends EntityModel<T> {
-	// This layer location should be baked with EntityRendererProvider.Context in the entity renderer and passed into this model's constructor
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation("modid", "fermentado"), "main");
+public class fermentado extends EntityModel<LivingEntityRenderState> {
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath("grimbralmob", "fermentado"), "main");
 	private final ModelPart root;
 	private final ModelPart pelvis;
 	private final ModelPart torso;
@@ -20,6 +27,7 @@ public class fermentado<T extends Entity> extends EntityModel<T> {
 	private final ModelPart pierna_izquierda;
 
 	public fermentado(ModelPart root) {
+		super(root);
 		this.root = root.getChild("root");
 		this.pelvis = this.root.getChild("pelvis");
 		this.torso = this.pelvis.getChild("torso");
@@ -85,15 +93,5 @@ public class fermentado<T extends Entity> extends EntityModel<T> {
 		.texOffs(40, 43).addBox(-2.0F, 13.0F, -4.0F, 4.0F, 2.0F, 6.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(3.0F, -15.0F, 1.0F, 0.0F, -0.1396F, -0.0524F));
 
 		return LayerDefinition.create(meshdefinition, 128, 128);
-	}
-
-	@Override
-	public void setupAnim(Entity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-
-	}
-
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
-		root.render(poseStack, vertexConsumer, packedLight, packedOverlay, red, green, blue, alpha);
 	}
 }
