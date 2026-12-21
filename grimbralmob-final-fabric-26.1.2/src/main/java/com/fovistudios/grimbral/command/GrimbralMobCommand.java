@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 
 public class GrimbralMobCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        var root = Commands.literal("grimbralmob").requires(source -> source.hasPermission(2));
+        var root = Commands.literal("grimbralmob");
 
         for (MobSpawnKey mob : MobSpawnKey.values()) {
             root.then(Commands.literal(mob.argName)
