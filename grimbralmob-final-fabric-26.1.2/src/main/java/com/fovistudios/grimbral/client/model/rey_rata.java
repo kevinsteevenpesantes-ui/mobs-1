@@ -1,3 +1,4 @@
+package com.fovistudios.grimbral.client.model;
 // Made with Blockbench 5.2.4
 // Exported for Minecraft version 1.17 or later with Mojang mappings
 // Paste this class into your mod and generate all required imports
