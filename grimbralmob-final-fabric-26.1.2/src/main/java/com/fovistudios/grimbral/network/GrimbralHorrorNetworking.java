@@ -7,7 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 
 public class GrimbralHorrorNetworking {
     public static void initServer() {
-        PayloadTypeRegistry.playS2C().register(HorrorCuePayload.ID, HorrorCuePayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(HorrorCuePayload.ID, HorrorCuePayload.CODEC);
     }
 
     public static void sendCueNear(ServerLevel level, double x, double y, double z, double radius, String cue, float intensity, int durationTicks) {
