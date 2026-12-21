@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "grimbralmob",
+  "version": "${version}",
+  "name": "GrimbralMob Horror Edition",
+  "description": "6 mobs distintos (Devorador, Desollado, Vigia, Campanero Ciego, El Fermentado, El Rey Rata) + Adosado para Fabric 26.1.2.",
+  "authors": ["FoviStudios"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.fovistudios.grimbral.GrimbralMobMod"],
+    "client": ["com.fovistudios.grimbral.client.GrimbralMobClient"]
+  },
+  "depends": { "fabricloader": ">=0.16.10", "fabric-api": "*" }
+}
