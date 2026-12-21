@@ -42,19 +42,27 @@ public class GrimbralMobClient implements ClientModInitializer {
 
     private static <T extends Mob> void registerSimpleRenderer(EntityType<T> type, String texturePath, int texW, int texH) {
         Identifier texture = Identifier.fromNamespaceAndPath("grimbralmob", texturePath);
-        ModelPart root = createPlaceholderRoot(texW, texH);
-        EntityModel<LivingEntityRenderState> model = new EntityModel<>(root) {};
 
-        EntityRendererRegistry.register(type, ctx -> new MobRenderer<>(ctx, model, 0.5f) {
-            @Override
-            public LivingEntityRenderState createRenderState() {
-                return new LivingEntityRenderState();
-            }
+        EntityRendererRegistry.register(type, ctx -> {
+            ModelPart root = createPlaceholderRoot(texW, texH);
+            EntityModel<LivingEntityRenderState> model = new EntityModel<>(root) {};
 
-            @Override
-            public Identifier getTextureLocation(LivingEntityRenderState state) {
-                return texture;
-            }
+            return new MobRenderer<T, LivingEntityRenderState, EntityModel<LivingEntityRenderState>>(ctx, model, 0.5f) {
+                @Override
+                public LivingEntityRenderState createRenderState() {
+                    return new LivingEntityRenderState();
+                }
+
+                @Override
+                public void extractRenderState(T entity, LivingEntityRenderState state, float partialTick) {
+                    super.extractRenderState(entity, state, partialTick);
+                }
+
+                @Override
+                public Identifier getTextureLocation(LivingEntityRenderState state) {
+                    return texture;
+                }
+            };
         });
     }
 
@@ -63,7 +71,9 @@ public class GrimbralMobClient implements ClientModInitializer {
         PartDefinition root = mesh.getRoot();
         root.addOrReplaceChild(
                 "body",
-                CubeListBuilder.create().texOffs(0, 0).addBox(-4.0f, -8.0f, -4.0f, 8.0f, 8.0f, 8.0f),
+                CubeListBuilder.create()
+                        .texOffs(0, 0)
+                        .addBox(-4.0f, -8.0f, -4.0f, 8.0f, 8.0f, 8.0f),
                 PartPose.offset(0.0f, 24.0f, 0.0f)
         );
         return LayerDefinition.create(mesh, texW, texH).bakeRoot();
