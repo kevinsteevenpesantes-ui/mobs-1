@@ -25,13 +25,11 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Verify project structure
-        run: |
-          ls -la
-          find src/main/java -name "*.java" | sort
+      - name: Clean stale Loom lock if present
+        run: rm -rf .gradle/loom-cache
 
       - name: Compile and build JAR
-        run: gradle --no-daemon build --stacktrace
+        run: gradle --no-daemon build --refresh-dependencies --stacktrace
 
       - name: Upload built JAR
         uses: actions/upload-artifact@v4
