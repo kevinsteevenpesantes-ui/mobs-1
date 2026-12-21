@@ -41,6 +41,10 @@ public class GrimbralMobClient implements ClientModInitializer {
         EntityRendererRegistry.register(GrimbralEntities.DEVORADOR, ctx ->
                 new GrimbralMobRenderer<>(ctx, devorador_cienaga::new, devorador_cienaga.LAYER_LOCATION, 0.85f, tex("textures/entity/devorador.png")));
 
+        // Fallback temporal hasta tener modelo propio de Adosado
+        EntityRendererRegistry.register(GrimbralEntities.ADOSADO, ctx ->
+                new GrimbralMobRenderer<>(ctx, rey_rata::new, rey_rata.LAYER_LOCATION, 0.6f, tex("textures/entity/adosado.png")));
+
         ClientPlayNetworking.registerGlobalReceiver(HorrorCuePayload.ID, (payload, context) -> {
             context.client().execute(() -> {
                 activeCueTicks = Math.max(activeCueTicks, payload.durationTicks());
