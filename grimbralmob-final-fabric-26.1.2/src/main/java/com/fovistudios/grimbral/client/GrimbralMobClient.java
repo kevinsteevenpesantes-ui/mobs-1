@@ -11,8 +11,8 @@ import com.fovistudios.grimbral.network.HorrorCuePayload;
 import com.fovistudios.grimbral.registry.GrimbralEntities;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.resources.Identifier;
 
 public class GrimbralMobClient implements ClientModInitializer {
@@ -21,12 +21,12 @@ public class GrimbralMobClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        EntityModelLayerRegistry.registerModelLayer(rey_rata.LAYER_LOCATION, rey_rata::createBodyLayer);
-        EntityModelLayerRegistry.registerModelLayer(fermentado.LAYER_LOCATION, fermentado::createBodyLayer);
-        EntityModelLayerRegistry.registerModelLayer(campanero_ciego.LAYER_LOCATION, campanero_ciego::createBodyLayer);
-        EntityModelLayerRegistry.registerModelLayer(vigia_hueco.LAYER_LOCATION, vigia_hueco::createBodyLayer);
-        EntityModelLayerRegistry.registerModelLayer(desollado_ceniza.LAYER_LOCATION, desollado_ceniza::createBodyLayer);
-        EntityModelLayerRegistry.registerModelLayer(devorador_cienaga.LAYER_LOCATION, devorador_cienaga::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(rey_rata.LAYER_LOCATION, rey_rata::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(fermentado.LAYER_LOCATION, fermentado::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(campanero_ciego.LAYER_LOCATION, campanero_ciego::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(vigia_hueco.LAYER_LOCATION, vigia_hueco::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(desollado_ceniza.LAYER_LOCATION, desollado_ceniza::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(devorador_cienaga.LAYER_LOCATION, devorador_cienaga::createBodyLayer);
 
         EntityRendererRegistry.register(GrimbralEntities.REY_RATA, ctx ->
                 new GrimbralMobRenderer<>(ctx, rey_rata::new, rey_rata.LAYER_LOCATION, 0.9f, tex("textures/entity/rey_rata.png")));
