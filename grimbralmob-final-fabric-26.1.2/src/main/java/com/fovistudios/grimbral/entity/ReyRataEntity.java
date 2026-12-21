@@ -1,78 +1,106 @@
 package com.fovistudios.grimbral.entity;
-import com.fovistudios.grimbral.network.GrimbralHorrorNetworking;
-import com.fovistudios.grimbral.registry.GrimbralEntities;
-import net.minecraft.entity.*;
-import net.minecraft.entity.ai.goal.*;
-import net.minecraft.entity.attribute.*;
-import net.minecraft.entity.boss.*;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.effect.*;
-import net.minecraft.entity.mob.HostileEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.registry.tag.DamageTypeTags;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.world.World;
-public class ReyRataEntity extends HostileEntity {
-  private final ServerBossBar bar = new ServerBossBar(Text.literal("El Rey Rata"), BossBar.Color.GREEN, BossBar.Style.NOTCHED_6);
-  private boolean detached = false, sacBroken = false;
-  private int stun = 0, summonCd = 0, lastPhase = 1;
-  public ReyRataEntity(EntityType<? extends HostileEntity> t, World w) { super(t, w); this.experiencePoints = 750; }
-  public static DefaultAttributeContainer.Builder createAttributes() {
-    return HostileEntity.createHostileAttributes().add(EntityAttributes.MAX_HEALTH, 500.0).add(EntityAttributes.ARMOR, 10.0)
-      .add(EntityAttributes.MOVEMENT_SPEED, 0.22).add(EntityAttributes.ATTACK_DAMAGE, 14.0).add(EntityAttributes.KNOCKBACK_RESISTANCE, 1.0);
-  }
-  @Override protected void initGoals() {
-    this.goalSelector.add(1, new MeleeAttackGoal(this, 1.1, false));
-    this.targetSelector.add(1, new ActiveTargetGoal<>(this, PlayerEntity.class, true));
-  }
-  @Override public void tick() {
-    super.tick();
-    if (!(this.getWorld() instanceof ServerWorld sw)) return;
-    bar.setPercent(Math.max(0.0f, this.getHealth() / this.getMaxHealth()));
-    if (this.age % 20 == 0) {
-      bar.clearPlayers();
-      for (ServerPlayerEntity p : sw.getPlayers()) if (p.squaredDistanceTo(this) <= 48.0 * 48.0) bar.addPlayer(p);
+
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+
+public class ReyRataEntity extends Monster {
+    private final ServerBossEvent bossEvent = new ServerBossEvent(
+            Component.literal("El Rey Rata"),
+            BossEvent.BossBarColor.GREEN,
+            BossEvent.BossBarOverlay.NOTCHED_6
+    );
+
+    public ReyRataEntity(EntityType<? extends Monster> type, Level level) {
+        super(type, level);
+        this.xpReward = 750;
     }
-    if (stun > 0) { stun--; this.getNavigation().stop(); return; }
-    if (summonCd > 0) summonCd--;
-    float ratio = this.getHealth() / this.getMaxHealth();
-    int phase = ratio <= 0.30f ? 3 : (ratio <= 0.60f ? 2 : 1);
-    if (phase != lastPhase) {
-      lastPhase = phase;
-      bar.setColor(phase == 3 ? BossBar.Color.RED : BossBar.Color.YELLOW);
-      this.playSound(SoundEvents.ENTITY_RAVAGER_ROAR, 2.5f, 0.65f);
-      GrimbralHorrorNetworking.sendCueNear(sw, this.getX(), this.getY(), this.getZ(), 32.0, "BOSS_PHASE", 0.9f, 35);
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 280.0)
+                .add(Attributes.MOVEMENT_SPEED, 0.31)
+                .add(Attributes.ATTACK_DAMAGE, 12.0)
+                .add(Attributes.ARMOR, 8.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.75)
+                .add(Attributes.FOLLOW_RANGE, 40.0);
     }
-    if (phase == 2 && summonCd == 0) {
-      summonCd = 400;
-      for (int i = 0; i < 2; i++) {
-        FermentadoEntity m = GrimbralEntities.FERMENTADO.create(sw);
-        if (m != null) { m.refreshPositionAndAngles(this.getX() + i * 2 - 1, this.getY(), this.getZ() + 2, this.getYaw(), 0); sw.spawnEntity(m); }
-      }
+
+    @Override
+    protected void registerGoals() {
+        this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.3, false));
+        this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.9));
+        this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 14.0f));
+        this.goalSelector.addGoal(9, new RandomLookAroundGoal(this));
+        this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
-    if (phase == 3 && !detached) {
-      detached = true;
-      AdosadoEntity a = GrimbralEntities.ADOSADO.create(sw);
-      if (a != null) { a.refreshPositionAndAngles(this.getX(), this.getY() + 1.5, this.getZ() + 1.8, this.getYaw(), 0); sw.spawnEntity(a); }
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
     }
-    if (phase == 3 && this.age % 10 == 0) {
-      sw.spawnParticles(ParticleTypes.SNEEZE, this.getX(), this.getY() + 0.6, this.getZ(), 6, 1.2, 0.4, 1.2, 0.02);
+
+    @Override
+    public void startSeenByPlayer(ServerPlayer player) {
+        super.startSeenByPlayer(player);
+        this.bossEvent.addPlayer(player);
     }
-  }
-  @Override public boolean damage(ServerWorld w, DamageSource s, float amt) {
-    float mult = s.isIn(DamageTypeTags.IS_FIRE) ? 1.25f : 1.0f;
-    if (s.getAttacker() != null && !sacBroken && amt >= 10.0f) { mult *= 2.0f; sacBroken = true; stun = 80; }
-    return super.damage(w, s, amt * mult);
-  }
-  @Override public void onDeath(DamageSource s) {
-    super.onDeath(s);
-    bar.clearPlayers();
-    if (this.getWorld() instanceof ServerWorld sw) {
-      GrimbralHorrorNetworking.sendCueNear(sw, this.getX(), this.getY(), this.getZ(), 36.0, "RAT_DEATH", 1.0f, 60);
+
+    @Override
+    public void stopSeenByPlayer(ServerPlayer player) {
+        super.stopSeenByPlayer(player);
+        this.bossEvent.removePlayer(player);
     }
-  }
+
+    @Override
+    public boolean doHurtTarget(ServerLevel level, net.minecraft.world.entity.Entity target) {
+        boolean hit = super.doHurtTarget(level, target);
+        if (hit && target instanceof Player player) {
+            player.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 120, 0));
+            player.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 0));
+        }
+        return hit;
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (source.is(DamageTypeTags.IS_PROJECTILE)) {
+            amount *= 0.65f;
+        }
+        return super.hurtServer(level, source, amount);
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        this.bossEvent.removeAllPlayers();
+        if (this.level() instanceof ServerLevel level) {
+            this.playSound(SoundEvents.WITHER_DEATH, 1.0f, 0.7f);
+            level.sendParticles(ParticleTypes.POOF, this.getX(), this.getY() + 1.0, this.getZ(), 24, 0.8, 0.6, 0.8, 0.04);
+        }
+    }
 }
