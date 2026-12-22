@@ -1,11 +1,15 @@
 package com.fovistudios.grimbral.entity;
 
+import com.fovistudios.grimbral.ai.GrimbralMobBehaviors;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -45,7 +49,15 @@ public class DevoradorEntity extends Monster {
     }
 
     @Override
-    public boolean doHurtTarget(ServerLevel level, net.minecraft.world.entity.Entity target) {
+    public void tick() {
+        super.tick();
+        if (this.level() instanceof ServerLevel serverLevel) {
+            GrimbralMobBehaviors.tickDevorador(serverLevel, this);
+        }
+    }
+
+    @Override
+    public boolean doHurtTarget(ServerLevel level, Entity target) {
         boolean hit = super.doHurtTarget(level, target);
         if (hit) {
             this.playSound(SoundEvents.WARDEN_ATTACK_IMPACT, 1.0f, 0.8f);
@@ -55,5 +67,14 @@ public class DevoradorEntity extends Monster {
             }
         }
         return hit;
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        LivingEntity attacker = source.getEntity() instanceof LivingEntity living ? living : null;
+        float modified = GrimbralMobBehaviors.modifyIncomingDamage(
+                level, this, attacker, amount, true, false, false
+        );
+        return super.hurtServer(level, source, modified);
     }
 }
