@@ -83,39 +83,39 @@ public final class GrimbralMobBehaviors {
     }
 
     public static void tickVigia(ServerLevel level, PathfinderMob mob) {
-        GrimbralAlertSystem.tickMobState(level, mob, 14.0);
-        int light = level.getMaxLocalRawBrightness(mob.blockPosition());
+        long tick = level.getGameTime();
+        GrimbralAlertSystem.tickMobState(level, mob, 16.0);
+
+        int light = (tick % 10L == 0L)
+                ? level.getMaxLocalRawBrightness(mob.blockPosition())
+                : (mob.isInvisible() ? 0 : 12);
         boolean lit = light >= 12;
         mob.setInvisible(!lit);
-        if (lit) {
-            mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 30, 1, false, false));
-        }
 
-        if (level.getGameTime() % 20L == 0L) {
-            BlockPos center = mob.blockPosition();
-            for (BlockPos p : BlockPos.betweenClosed(center.offset(-8, -3, -8), center.offset(8, 3, 8))) {
-                BlockState s = level.getBlockState(p);
-                if (s.is(Blocks.TORCH) || s.is(Blocks.WALL_TORCH) || s.is(Blocks.LANTERN)) {
-                    level.destroyBlock(p, true);
-                }
-            }
+        if (lit) {
+            mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 25, 0, false, false));
         }
 
         LivingEntity target = mob.getTarget();
-        if (target != null && mob.distanceTo(target) < 10.0 && !lit) {
-            mob.addEffect(new MobEffectInstance(MobEffects.SPEED, 20, 2, false, false));
-        }
-
-        List<Player> players = level.getEntitiesOfClass(Player.class, mob.getBoundingBox().inflate(14.0));
-        for (Player player : players) {
-            Vec3 toMob = mob.position().subtract(player.getEyePosition()).normalize();
-            if (player.getLookAngle().dot(toMob) > 0.92) {
-                Vec3 away = mob.position().subtract(player.position()).normalize();
-                mob.getNavigation().moveTo(mob.getX() + away.x * 8.0, mob.getY(), mob.getZ() + away.z * 8.0, 1.35);
+        if (target == null || !target.isAlive() || tick % 20L == 0L) {
+            Player nearest = level.getNearestPlayer(mob, 24.0);
+            if (nearest != null && nearest.isAlive() && !nearest.isSpectator()) {
+                mob.setTarget(nearest);
+                target = nearest;
             }
         }
 
-        if (mob.getHealth() < mob.getMaxHealth() * 0.30f && level.getGameTime() % 40L == 0L) {
+        if (target != null && target.isAlive()) {
+            double dist = mob.distanceTo(target);
+            if (!lit && dist < 12.0) {
+                mob.addEffect(new MobEffectInstance(MobEffects.SPEED, 20, 1, false, false));
+            }
+            if (tick % 6L == 0L) {
+                mob.getNavigation().moveTo(target, lit ? 1.0 : 1.35);
+            }
+        }
+
+        if (mob.getHealth() < mob.getMaxHealth() * 0.30f && tick % 40L == 0L) {
             mob.heal(1.0f);
         }
     }
