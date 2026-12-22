@@ -1,5 +1,6 @@
 {
   "required": true,
+  "minVersion": "0.8",
   "package": "com.fovistudios.grimbral.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
@@ -7,6 +8,7 @@
     "NoiseEventsMixin$ProjectileNoiseMixin",
     "ExplosionNoiseMixin"
   ],
+  "client": [],
   "injectors": {
     "defaultRequire": 1
   }
