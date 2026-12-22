@@ -34,7 +34,7 @@ public class DesolladoEntity extends Monster {
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 45.0)
-                .add(Attributes.MOVEMENT_SPEED, 0.31)
+                .add(Attributes.MOVEMENT_SPEED, 0.30)
                 .add(Attributes.ATTACK_DAMAGE, 7.5)
                 .add(Attributes.FOLLOW_RANGE, 24.0);
     }
