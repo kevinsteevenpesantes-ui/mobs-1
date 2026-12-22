@@ -158,7 +158,7 @@ public final class GrimbralAlertSystem {
         int nights = currentNight(level);
         if (nights <= 0) return;
         float hpMult = 1.0f + Math.min(2.0f, nights * 0.10f);
-        double speedMult = 1.0 + Math.min(0.75, nights * 0.05);
+        double speedMult = 1.0 + Math.min(0.20, nights * 0.02);
         var maxHp = mob.getAttribute(Attributes.MAX_HEALTH);
         if (maxHp != null) {
             maxHp.setBaseValue(maxHp.getBaseValue() * hpMult);
@@ -166,7 +166,7 @@ public final class GrimbralAlertSystem {
         }
         var speed = mob.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed != null) {
-            speed.setBaseValue(speed.getBaseValue() * speedMult);
+            speed.setBaseValue(Math.min(0.36, speed.getBaseValue() * speedMult));
         }
     }
 }
