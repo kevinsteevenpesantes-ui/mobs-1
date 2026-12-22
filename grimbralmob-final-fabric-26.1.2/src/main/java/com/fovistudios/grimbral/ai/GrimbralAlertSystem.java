@@ -151,7 +151,7 @@ public final class GrimbralAlertSystem {
     }
 
     public static int currentNight(ServerLevel level) {
-        return (int) Math.max(0L, level.getLevelData().getDayTime() / 24000L);
+        return (int) Math.max(0L, level.getGameTime() / 24000L);
     }
 
     public static void applyNightScaling(ServerLevel level, PathfinderMob mob) {
