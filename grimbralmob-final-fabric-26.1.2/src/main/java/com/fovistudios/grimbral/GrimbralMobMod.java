@@ -36,7 +36,7 @@ public class GrimbralMobMod implements ModInitializer {
 
         ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
             if (world instanceof ServerLevel level && entity instanceof PathfinderMob mob
-                    && entity.getType().builtInRegistryHolder().key().location().getNamespace().equals(MOD_ID)) {
+                    && entity.getType().builtInRegistryHolder().key().identifier().getNamespace().equals(MOD_ID)) {
                 GrimbralAlertSystem.applyNightScaling(level, mob);
             }
         });
@@ -68,7 +68,7 @@ public class GrimbralMobMod implements ModInitializer {
             if (attacker == null) return;
 
             EntityType<?> type = attacker.getType();
-            if (!type.builtInRegistryHolder().key().location().getNamespace().equals(MOD_ID)) return;
+            if (!type.builtInRegistryHolder().key().identifier().getNamespace().equals(MOD_ID)) return;
 
             Entity spawned = type.spawn(level, deadPlayer.blockPosition(), EntitySpawnReason.MOB_SUMMONED);
             if (spawned instanceof PathfinderMob mob) {
