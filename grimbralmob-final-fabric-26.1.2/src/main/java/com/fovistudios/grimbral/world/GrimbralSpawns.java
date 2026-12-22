@@ -24,7 +24,6 @@ public final class GrimbralSpawns {
     private GrimbralSpawns() {}
 
     public static void register() {
-        // Sin spawns vanilla agresivos en cualquier bioma; controlado por onServerTick.
     }
 
     public static void onServerTick(ServerLevel level) {
