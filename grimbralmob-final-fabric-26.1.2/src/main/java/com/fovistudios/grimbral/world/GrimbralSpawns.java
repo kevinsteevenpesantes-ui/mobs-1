@@ -1,37 +1,119 @@
 package com.fovistudios.grimbral.world;
 
-import com.fovistudios.grimbral.config.GrimbralSpawnConfig;
-import com.fovistudios.grimbral.config.GrimbralSpawnConfig.MobSpawnKey;
+import com.fovistudios.grimbral.ai.GrimbralAlertSystem;
 import com.fovistudios.grimbral.registry.GrimbralEntities;
-import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
-import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
-import net.minecraft.world.entity.MobCategory;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
 
-public class GrimbralSpawns {
-    public static void register() {
-        BiomeModifications.addSpawn(
-                BiomeSelectors.foundInOverworld().and(ctx -> GrimbralSpawnConfig.isEnabled(MobSpawnKey.DEVORADOR)),
-                MobCategory.MONSTER, GrimbralEntities.DEVORADOR, 55, 1, 2
-        );
-        BiomeModifications.addSpawn(
-                BiomeSelectors.foundInOverworld().and(ctx -> GrimbralSpawnConfig.isEnabled(MobSpawnKey.DESOLLADO)),
-                MobCategory.MONSTER, GrimbralEntities.DESOLLADO, 55, 1, 2
-        );
-        BiomeModifications.addSpawn(
-                BiomeSelectors.foundInOverworld().and(ctx -> GrimbralSpawnConfig.isEnabled(MobSpawnKey.VIGIA)),
-                MobCategory.MONSTER, GrimbralEntities.VIGIA, 60, 1, 2
-        );
-        BiomeModifications.addSpawn(
-                BiomeSelectors.foundInOverworld().and(ctx -> GrimbralSpawnConfig.isEnabled(MobSpawnKey.CAMPANERO)),
-                MobCategory.MONSTER, GrimbralEntities.CAMPANERO_CIEGO, 70, 1, 2
-        );
-        BiomeModifications.addSpawn(
-                BiomeSelectors.foundInOverworld().and(ctx -> GrimbralSpawnConfig.isEnabled(MobSpawnKey.FERMENTADO)),
-                MobCategory.MONSTER, GrimbralEntities.FERMENTADO, 50, 1, 2
-        );
-        BiomeModifications.addSpawn(
-                BiomeSelectors.foundInOverworld().and(ctx -> GrimbralSpawnConfig.isEnabled(MobSpawnKey.ADOSADO)),
-                MobCategory.MONSTER, GrimbralEntities.ADOSADO, 65, 1, 3
-        );
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+public final class GrimbralSpawns {
+    private static final Map<UUID, Long> LAST_SPAWN_TICK = new HashMap<>();
+    private static final Map<Long, Integer> LAST_HORDE_NIGHT = new HashMap<>();
+
+    private GrimbralSpawns() {}
+
+    public static void onServerTick(ServerLevel level) {
+        if (level.isClientSide()) return;
+        long gameTime = level.getGameTime();
+
+        if (gameTime % 20L == 0L) {
+            GrimbralAlertSystem.decayAll(gameTime);
+        }
+
+        int night = GrimbralAlertSystem.currentNight(level);
+        long dimKey = level.dimension().hashCode();
+        boolean isNight = level.isDarkOutside();
+
+        // Horda nocturna cada 3 noches: 1 Devorador + corredores
+        if (isNight && night > 0 && night % 3 == 0 && LAST_HORDE_NIGHT.getOrDefault(dimKey, -1) != night) {
+            for (ServerPlayer player : level.players()) {
+                spawnHordeNear(level, player, night);
+            }
+            LAST_HORDE_NIGHT.put(dimKey, night);
+        }
+
+        // Spawn recurrente no trivial (cada ~3.5 min por jugador, con oscuridad real y ruido)
+        if (gameTime % 100L != 0L) return;
+        for (ServerPlayer player : level.players()) {
+            long last = LAST_SPAWN_TICK.getOrDefault(player.getUUID(), -999999L);
+            if (gameTime - last < 4200L) continue;
+
+            BlockPos candidate = findRecurrentSpawnPos(level, player);
+            if (candidate == null) continue;
+
+            var noise = GrimbralAlertSystem.getNoise(player);
+            float noiseBonus = noise == null ? 0f : Math.min(0.35f, noise.level() * 0.008f);
+            float chance = (isNight ? 0.35f : 0.14f) + noiseBonus;
+
+            if (level.random.nextFloat() <= chance) {
+                EntityType<?> chosen = pickRecurrentMob(candidate, level);
+                chosen.spawn(level, candidate, EntitySpawnReason.NATURAL);
+                if (level.random.nextFloat() < 0.45f) {
+                    GrimbralEntities.DESOLLADO.spawn(level, candidate.east(), EntitySpawnReason.NATURAL);
+                }
+                LAST_SPAWN_TICK.put(player.getUUID(), gameTime);
+            }
+        }
+    }
+
+    private static void spawnHordeNear(ServerLevel level, ServerPlayer player, int night) {
+        BlockPos base = findRingPos(level, player.blockPosition(), 34, 52);
+        if (base == null) return;
+
+        GrimbralEntities.DEVORADOR.spawn(level, base, EntitySpawnReason.EVENT);
+        int runners = 3 + Math.min(5, night / 3);
+        for (int i = 0; i < runners; i++) {
+            BlockPos p = base.offset(level.random.nextInt(9) - 4, 0, level.random.nextInt(9) - 4);
+            GrimbralEntities.DESOLLADO.spawn(level, p, EntitySpawnReason.EVENT);
+        }
+    }
+
+    private static BlockPos findRecurrentSpawnPos(ServerLevel level, ServerPlayer player) {
+        BlockPos pos = findRingPos(level, player.blockPosition(), 20, 38);
+        if (pos == null) return null;
+
+        int skyLight = level.getBrightness(LightLayer.SKY, pos);
+        int blockLight = level.getBrightness(LightLayer.BLOCK, pos);
+        if (skyLight > 4 || blockLight > 2) return null;
+
+        return pos;
+    }
+
+    private static BlockPos findRingPos(ServerLevel level, BlockPos origin, int minR, int maxR) {
+        for (int attempt = 0; attempt < 12; attempt++) {
+            double angle = level.random.nextDouble() * Math.PI * 2.0;
+            int dist = minR + level.random.nextInt(Math.max(1, maxR - minR));
+            int x = origin.getX() + (int) Math.round(Math.cos(angle) * dist);
+            int z = origin.getZ() + (int) Math.round(Math.sin(angle) * dist);
+            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            BlockPos ground = new BlockPos(x, y - 1, z);
+            BlockPos above = new BlockPos(x, y, z);
+            if (level.getBlockState(ground).isSolid()
+                    && level.getBlockState(above).isAir()
+                    && !level.getBlockState(ground).is(Blocks.WATER)) {
+                return above;
+            }
+        }
+        return null;
+    }
+
+    private static EntityType<?> pickRecurrentMob(BlockPos pos, ServerLevel level) {
+        if (pos.getY() < 40) {
+            return level.random.nextBoolean() ? GrimbralEntities.CAMPANERO_CIEGO : GrimbralEntities.VIGIA;
+        }
+        float r = level.random.nextFloat();
+        if (r < 0.35f) return GrimbralEntities.DESOLLADO;
+        if (r < 0.65f) return GrimbralEntities.VIGIA;
+        if (r < 0.88f) return GrimbralEntities.CAMPANERO_CIEGO;
+        return GrimbralEntities.FERMENTADO;
     }
 }
