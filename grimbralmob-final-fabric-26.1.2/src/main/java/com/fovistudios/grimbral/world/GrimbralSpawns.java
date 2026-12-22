@@ -5,8 +5,10 @@ import com.fovistudios.grimbral.registry.GrimbralEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -21,6 +23,10 @@ public final class GrimbralSpawns {
 
     private GrimbralSpawns() {}
 
+    public static void register() {
+        // Sin spawns vanilla agresivos en cualquier bioma; controlado por onServerTick.
+    }
+
     public static void onServerTick(ServerLevel level) {
         if (level.isClientSide()) return;
         long gameTime = level.getGameTime();
@@ -33,7 +39,6 @@ public final class GrimbralSpawns {
         long dimKey = level.dimension().hashCode();
         boolean isNight = level.isDarkOutside();
 
-        // Horda nocturna cada 3 noches: 1 Devorador + corredores
         if (isNight && night > 0 && night % 3 == 0 && LAST_HORDE_NIGHT.getOrDefault(dimKey, -1) != night) {
             for (ServerPlayer player : level.players()) {
                 spawnHordeNear(level, player, night);
@@ -41,7 +46,6 @@ public final class GrimbralSpawns {
             LAST_HORDE_NIGHT.put(dimKey, night);
         }
 
-        // Spawn recurrente no trivial (cada ~3.5 min por jugador, con oscuridad real y ruido)
         if (gameTime % 100L != 0L) return;
         for (ServerPlayer player : level.players()) {
             long last = LAST_SPAWN_TICK.getOrDefault(player.getUUID(), -999999L);
@@ -56,9 +60,9 @@ public final class GrimbralSpawns {
 
             if (level.random.nextFloat() <= chance) {
                 EntityType<?> chosen = pickRecurrentMob(candidate, level);
-                chosen.spawn(level, candidate, EntitySpawnReason.NATURAL);
+                spawnScaled(level, chosen, candidate, EntitySpawnReason.NATURAL);
                 if (level.random.nextFloat() < 0.45f) {
-                    GrimbralEntities.DESOLLADO.spawn(level, candidate.east(), EntitySpawnReason.NATURAL);
+                    spawnScaled(level, GrimbralEntities.DESOLLADO, candidate.east(), EntitySpawnReason.NATURAL);
                 }
                 LAST_SPAWN_TICK.put(player.getUUID(), gameTime);
             }
@@ -69,11 +73,18 @@ public final class GrimbralSpawns {
         BlockPos base = findRingPos(level, player.blockPosition(), 34, 52);
         if (base == null) return;
 
-        GrimbralEntities.DEVORADOR.spawn(level, base, EntitySpawnReason.EVENT);
-        int runners = 3 + Math.min(5, night / 3);
+        spawnScaled(level, GrimbralEntities.DEVORADOR, base, EntitySpawnReason.EVENT);
+        int runners = 3 + Math.min(6, night / 3);
         for (int i = 0; i < runners; i++) {
             BlockPos p = base.offset(level.random.nextInt(9) - 4, 0, level.random.nextInt(9) - 4);
-            GrimbralEntities.DESOLLADO.spawn(level, p, EntitySpawnReason.EVENT);
+            spawnScaled(level, GrimbralEntities.DESOLLADO, p, EntitySpawnReason.EVENT);
+        }
+    }
+
+    private static void spawnScaled(ServerLevel level, EntityType<?> type, BlockPos pos, EntitySpawnReason reason) {
+        Entity entity = type.spawn(level, pos, reason);
+        if (entity instanceof PathfinderMob mob) {
+            GrimbralAlertSystem.applyNightScaling(level, mob);
         }
     }
 
@@ -84,7 +95,6 @@ public final class GrimbralSpawns {
         int skyLight = level.getBrightness(LightLayer.SKY, pos);
         int blockLight = level.getBrightness(LightLayer.BLOCK, pos);
         if (skyLight > 4 || blockLight > 2) return null;
-
         return pos;
     }
 
