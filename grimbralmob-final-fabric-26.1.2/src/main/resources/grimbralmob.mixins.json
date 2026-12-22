@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "com.fovistudios.grimbral.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "NoiseEventsMixin$ChestOpenNoiseMixin",
+    "NoiseEventsMixin$ProjectileNoiseMixin",
+    "ExplosionNoiseMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
