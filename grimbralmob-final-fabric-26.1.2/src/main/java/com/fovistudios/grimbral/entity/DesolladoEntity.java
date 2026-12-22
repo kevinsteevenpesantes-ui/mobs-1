@@ -1,8 +1,10 @@
 package com.fovistudios.grimbral.entity;
 
+import com.fovistudios.grimbral.ai.GrimbralMobBehaviors;
 import com.fovistudios.grimbral.network.GrimbralHorrorNetworking;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -49,6 +51,14 @@ public class DesolladoEntity extends Monster {
     }
 
     @Override
+    public void tick() {
+        super.tick();
+        if (this.level() instanceof ServerLevel serverLevel) {
+            GrimbralMobBehaviors.tickDesollado(serverLevel, this);
+        }
+    }
+
+    @Override
     public void aiStep() {
         super.aiStep();
         if (this.level() instanceof ServerLevel level && this.getTarget() != null && --this.cueCd <= 0) {
@@ -61,9 +71,21 @@ public class DesolladoEntity extends Monster {
     @Override
     public boolean doHurtTarget(ServerLevel level, Entity target) {
         boolean hit = super.doHurtTarget(level, target);
-        if (hit && target instanceof LivingEntity living) {
-            living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0));
+        if (hit) {
+            GrimbralMobBehaviors.onDesolladoHit(level, this);
+            if (target instanceof LivingEntity living) {
+                living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0));
+            }
         }
         return hit;
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        LivingEntity attacker = source.getEntity() instanceof LivingEntity living ? living : null;
+        float modified = GrimbralMobBehaviors.modifyIncomingDamage(
+                level, this, attacker, amount, false, false, false
+        );
+        return super.hurtServer(level, source, modified);
     }
 }
