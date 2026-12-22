@@ -1,11 +1,15 @@
 package com.fovistudios.grimbral.entity;
 
+import com.fovistudios.grimbral.ai.GrimbralMobBehaviors;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -50,6 +54,14 @@ public class CampaneroCiegoEntity extends Monster {
     }
 
     @Override
+    public void tick() {
+        super.tick();
+        if (this.level() instanceof ServerLevel serverLevel) {
+            GrimbralMobBehaviors.tickCampanero(serverLevel, this);
+        }
+    }
+
+    @Override
     public void aiStep() {
         super.aiStep();
         if (!this.level().isClientSide() && this.tickCount % 120 == 0) {
@@ -58,11 +70,23 @@ public class CampaneroCiegoEntity extends Monster {
     }
 
     @Override
-    public boolean doHurtTarget(ServerLevel level, net.minecraft.world.entity.Entity target) {
+    public boolean doHurtTarget(ServerLevel level, Entity target) {
         boolean hit = super.doHurtTarget(level, target);
         if (hit && target instanceof Player player) {
             player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 80, 0));
         }
         return hit;
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        LivingEntity attacker = source.getEntity() instanceof LivingEntity living ? living : null;
+        if (attacker != null && attacker.getY() >= this.getY() + this.getBbHeight() * 0.65) {
+            GrimbralMobBehaviors.notifyHeadHit(this.getUUID());
+        }
+        float modified = GrimbralMobBehaviors.modifyIncomingDamage(
+                level, this, attacker, amount, false, false, true
+        );
+        return super.hurtServer(level, source, modified);
     }
 }
