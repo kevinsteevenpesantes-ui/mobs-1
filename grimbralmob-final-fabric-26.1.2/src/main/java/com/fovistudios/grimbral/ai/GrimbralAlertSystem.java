@@ -126,12 +126,12 @@ public final class GrimbralAlertSystem {
         List<PathfinderMob> allies = level.getEntitiesOfClass(
                 PathfinderMob.class,
                 source.getBoundingBox().inflate(radius),
-                m -> m.isAlive() && m != source && m.getType().builtInRegistryHolder().key().location().getNamespace().equals("grimbralmob")
+                m -> m.isAlive() && m != source && m.getType().builtInRegistryHolder().key().identifier().getNamespace().equals("grimbralmob")
         );
         for (int i = 0; i < allies.size(); i++) {
             PathfinderMob ally = allies.get(i);
             ally.setTarget(target);
-            String path = ally.getType().builtInRegistryHolder().key().location().getPath();
+            String path = ally.getType().builtInRegistryHolder().key().identifier().getPath();
             double angle = (i % 2 == 0 ? 1 : -1) * (Math.PI / 3.0);
             double ox = target.getX() + Math.cos(angle) * 3.0;
             double oz = target.getZ() + Math.sin(angle) * 3.0;
@@ -151,7 +151,7 @@ public final class GrimbralAlertSystem {
     }
 
     public static int currentNight(ServerLevel level) {
-        return (int) Math.max(0L, level.getDayTime() / 24000L);
+        return (int) Math.max(0L, level.getLevelData().getDayTime() / 24000L);
     }
 
     public static void applyNightScaling(ServerLevel level, PathfinderMob mob) {
