@@ -65,7 +65,7 @@ public final class GrimbralMobBehaviors {
                 Vec3 dir = target.position().subtract(mob.position()).normalize();
                 mob.setDeltaMovement(dir.x * 1.15, 0.55, dir.z * 1.15);
                 mob.hurtMarked = true;
-                target.hurtServer(level, level.damageSources().mobAttack(mob), 6.0f); // 3 corazones
+                target.hurtServer(level, level.damageSources().mobAttack(mob), 6.0f);
                 if (target instanceof Player p) {
                     p.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, 2));
                     KNOCKDOWN_UNTIL.put(p.getUUID(), tick + 40L);
@@ -78,7 +78,7 @@ public final class GrimbralMobBehaviors {
         long tick = level.getGameTime();
         int stacks = Math.min(3, BLOOD_STACKS.getOrDefault(mob.getUUID(), 0) + 1);
         BLOOD_STACKS.put(mob.getUUID(), stacks);
-        BLOOD_EXPIRY.put(mob.getUUID(), tick + 100L); // 5 s
+        BLOOD_EXPIRY.put(mob.getUUID(), tick + 100L);
         mob.addEffect(new MobEffectInstance(MobEffects.SPEED, 100, stacks - 1));
     }
 
@@ -123,14 +123,18 @@ public final class GrimbralMobBehaviors {
     public static void tickCampanero(ServerLevel level, PathfinderMob mob) {
         GrimbralAlertSystem.tickMobState(level, mob, 20.0);
 
-        if (level.getGameTime() % 160L == 0L) { // 8 s
+        var sound = GrimbralAlertSystem.findNearestSound(mob.blockPosition(), 36.0, level.getGameTime());
+        if (sound != null) {
+            mob.getNavigation().moveTo(sound.pos().getX(), sound.pos().getY(), sound.pos().getZ(), 1.25);
+        }
+
+        if (level.getGameTime() % 160L == 0L) {
             List<LivingEntity> nearby = level.getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(12.0), e -> e != mob);
             for (LivingEntity e : nearby) {
                 e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 60, 0, false, false));
             }
         }
 
-        // Detección de cofres a 30 bloques y agachado a 3 bloques
         for (Player player : level.players()) {
             double dist = mob.distanceTo(player);
             if (player.isShiftKeyDown() && dist > 3.0) continue;
@@ -140,7 +144,6 @@ public final class GrimbralMobBehaviors {
             }
         }
 
-        // Agarre mortal (3 s = 60 ticks, 8 corazones/s = 16 dmg/s)
         GrabState grab = ACTIVE_GRABS.get(mob.getUUID());
         if (grab != null) {
             if (grab.hitInHead()) {
@@ -197,7 +200,7 @@ public final class GrimbralMobBehaviors {
                 level.destroyBlock(front, true);
             } else if (!state.isAir() && state.isSolid()) {
                 CHARGE_TICKS.remove(mob.getUUID());
-                STUN_TICKS.put(mob.getUUID(), 60); // 3 s aturdido
+                STUN_TICKS.put(mob.getUUID(), 60);
                 return;
             }
             CHARGE_TICKS.put(mob.getUUID(), charge - 1);
@@ -212,7 +215,6 @@ public final class GrimbralMobBehaviors {
                 CHARGE_DIR.put(mob.getUUID(), new Vec3(dir.x, 0, dir.z).normalize());
                 CHARGE_TICKS.put(mob.getUUID(), 20);
             } else if (dist <= 7.0 && level.getGameTime() % 120L == 0L) {
-                // Boca del vientre: arrastra 3 bloques y muerde por 6 corazones (12 dmg)
                 Vec3 pull = mob.position().subtract(target.position()).normalize().scale(1.1);
                 target.push(pull.x, 0.15, pull.z);
                 target.hurtServer(level, level.damageSources().mobAttack(mob), 12.0f);
