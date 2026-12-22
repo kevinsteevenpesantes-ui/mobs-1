@@ -9,6 +9,7 @@ import com.fovistudios.grimbral.world.GrimbralSpawns;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.server.level.ServerLevel;
@@ -18,6 +19,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.PathfinderMob;
 
 public class GrimbralMobMod implements ModInitializer {
     public static final String MOD_ID = "grimbralmob";
@@ -32,15 +34,22 @@ public class GrimbralMobMod implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 GrimbralMobCommand.register(dispatcher));
 
+        ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+            if (world instanceof ServerLevel level && entity instanceof PathfinderMob mob
+                    && entity.getType().builtInRegistryHolder().key().location().getNamespace().equals(MOD_ID)) {
+                GrimbralAlertSystem.applyNightScaling(level, mob);
+            }
+        });
+
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (ServerLevel level : server.getAllLevels()) {
                 GrimbralSpawns.onServerTick(level);
                 for (ServerPlayer player : level.players()) {
                     if (player.isSprinting()) {
-                        GrimbralAlertSystem.addNoise(player, 0.5f, player.blockPosition());
+                        GrimbralAlertSystem.addNoise(player, GrimbralAlertSystem.NOISE_RUN * 0.1f, player.blockPosition());
                     }
                     if (!player.onGround() && player.getDeltaMovement().y > 0.05) {
-                        GrimbralAlertSystem.addNoise(player, 0.4f, player.blockPosition());
+                        GrimbralAlertSystem.addNoise(player, GrimbralAlertSystem.NOISE_JUMP * 0.1f, player.blockPosition());
                     }
                 }
             }
@@ -48,7 +57,7 @@ public class GrimbralMobMod implements ModInitializer {
 
         PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
             if (world instanceof ServerLevel) {
-                GrimbralAlertSystem.addNoise(player, 10f, pos);
+                GrimbralAlertSystem.addNoise(player, GrimbralAlertSystem.NOISE_BREAK, pos);
             }
         });
 
@@ -61,7 +70,10 @@ public class GrimbralMobMod implements ModInitializer {
             EntityType<?> type = attacker.getType();
             if (!type.builtInRegistryHolder().key().location().getNamespace().equals(MOD_ID)) return;
 
-            type.spawn(level, deadPlayer.blockPosition(), EntitySpawnReason.MOB_SUMMONED);
+            Entity spawned = type.spawn(level, deadPlayer.blockPosition(), EntitySpawnReason.MOB_SUMMONED);
+            if (spawned instanceof PathfinderMob mob) {
+                GrimbralAlertSystem.applyNightScaling(level, mob);
+            }
         });
     }
 }
