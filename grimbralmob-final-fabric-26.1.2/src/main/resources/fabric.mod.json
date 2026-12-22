@@ -18,6 +18,9 @@
       "com.fovistudios.grimbral.client.GrimbralMobClient"
     ]
   },
+  "mixins": [
+    "grimbralmob.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=0.18.4",
     "fabric-api": "*"
