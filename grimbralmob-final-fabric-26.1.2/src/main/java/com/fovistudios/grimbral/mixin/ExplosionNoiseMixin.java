@@ -3,30 +3,24 @@ package com.fovistudios.grimbral.mixin;
 import com.fovistudios.grimbral.ai.GrimbralAlertSystem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ServerExplosion;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ServerExplosion.class)
-public abstract class ExplosionNoiseMixin {
-    @Shadow public abstract ServerLevel level();
+public class ExplosionNoiseMixin {
 
-    @Inject(method = "explode", at = @At("TAIL"))
-    private void grimbral$onExplode(CallbackInfo ci) {
-        ServerLevel level = level();
-        ServerExplosion exp = (ServerExplosion) (Object) this;
-        BlockPos pos = BlockPos.containing(exp.center());
-        long tick = level.getGameTime();
+    @Inject(method = "explode", at = @At("TAIL"), require = 0)
+    private void grimbral$onExplode(CallbackInfoReturnable<Boolean> cir) {
+        ServerExplosion explosion = (ServerExplosion) (Object) this;
+        ServerLevel level = explosion.level();
+        if (level == null) return;
 
-        GrimbralAlertSystem.addSoundSource(pos, GrimbralAlertSystem.NOISE_EXPLOSION, tick);
-        for (Player player : level.players()) {
-            if (player.distanceToSqr(pos.getX(), pos.getY(), pos.getZ()) <= 48.0 * 48.0) {
-                GrimbralAlertSystem.addNoise(player, GrimbralAlertSystem.NOISE_EXPLOSION, pos);
-            }
-        }
+        Vec3 center = explosion.center();
+        BlockPos pos = BlockPos.containing(center);
+        GrimbralAlertSystem.addSoundSource(pos, GrimbralAlertSystem.NOISE_EXPLOSION, level.getGameTime());
     }
 }
