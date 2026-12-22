@@ -12,14 +12,18 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.level.block.ChestBlock;
 
 public class GrimbralMobMod implements ModInitializer {
     public static final String MOD_ID = "grimbralmob";
@@ -55,9 +59,21 @@ public class GrimbralMobMod implements ModInitializer {
             }
         });
 
+        UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
+            if (world instanceof ServerLevel serverLevel) {
+                BlockPos pos = hitResult.getBlockPos();
+                if (serverLevel.getBlockState(pos).getBlock() instanceof ChestBlock) {
+                    GrimbralAlertSystem.addNoise(player, GrimbralAlertSystem.NOISE_CHEST, pos);
+                    GrimbralAlertSystem.addSoundSource(pos, GrimbralAlertSystem.NOISE_CHEST, serverLevel.getGameTime());
+                }
+            }
+            return InteractionResult.PASS;
+        });
+
         PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
-            if (world instanceof ServerLevel) {
+            if (world instanceof ServerLevel serverLevel) {
                 GrimbralAlertSystem.addNoise(player, GrimbralAlertSystem.NOISE_BREAK, pos);
+                GrimbralAlertSystem.addSoundSource(pos, GrimbralAlertSystem.NOISE_BREAK, serverLevel.getGameTime());
             }
         });
 
