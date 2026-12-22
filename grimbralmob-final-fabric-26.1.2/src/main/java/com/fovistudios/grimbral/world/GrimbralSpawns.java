@@ -5,6 +5,7 @@ import com.fovistudios.grimbral.registry.GrimbralEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -29,6 +30,7 @@ public final class GrimbralSpawns {
     public static void onServerTick(ServerLevel level) {
         if (level.isClientSide()) return;
         long gameTime = level.getGameTime();
+        RandomSource random = level.getRandom();
 
         if (gameTime % 20L == 0L) {
             GrimbralAlertSystem.decayAll(gameTime);
@@ -57,10 +59,10 @@ public final class GrimbralSpawns {
             float noiseBonus = noise == null ? 0f : Math.min(0.35f, noise.level() * 0.008f);
             float chance = (isNight ? 0.35f : 0.14f) + noiseBonus;
 
-            if (level.random.nextFloat() <= chance) {
+            if (random.nextFloat() <= chance) {
                 EntityType<?> chosen = pickRecurrentMob(candidate, level);
                 spawnScaled(level, chosen, candidate, EntitySpawnReason.NATURAL);
-                if (level.random.nextFloat() < 0.45f) {
+                if (random.nextFloat() < 0.45f) {
                     spawnScaled(level, GrimbralEntities.DESOLLADO, candidate.east(), EntitySpawnReason.NATURAL);
                 }
                 LAST_SPAWN_TICK.put(player.getUUID(), gameTime);
@@ -72,10 +74,11 @@ public final class GrimbralSpawns {
         BlockPos base = findRingPos(level, player.blockPosition(), 34, 52);
         if (base == null) return;
 
+        RandomSource random = level.getRandom();
         spawnScaled(level, GrimbralEntities.DEVORADOR, base, EntitySpawnReason.EVENT);
         int runners = 3 + Math.min(6, night / 3);
         for (int i = 0; i < runners; i++) {
-            BlockPos p = base.offset(level.random.nextInt(9) - 4, 0, level.random.nextInt(9) - 4);
+            BlockPos p = base.offset(random.nextInt(9) - 4, 0, random.nextInt(9) - 4);
             spawnScaled(level, GrimbralEntities.DESOLLADO, p, EntitySpawnReason.EVENT);
         }
     }
@@ -98,9 +101,10 @@ public final class GrimbralSpawns {
     }
 
     private static BlockPos findRingPos(ServerLevel level, BlockPos origin, int minR, int maxR) {
+        RandomSource random = level.getRandom();
         for (int attempt = 0; attempt < 12; attempt++) {
-            double angle = level.random.nextDouble() * Math.PI * 2.0;
-            int dist = minR + level.random.nextInt(Math.max(1, maxR - minR));
+            double angle = random.nextDouble() * Math.PI * 2.0;
+            int dist = minR + random.nextInt(Math.max(1, maxR - minR));
             int x = origin.getX() + (int) Math.round(Math.cos(angle) * dist);
             int z = origin.getZ() + (int) Math.round(Math.sin(angle) * dist);
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
@@ -117,9 +121,9 @@ public final class GrimbralSpawns {
 
     private static EntityType<?> pickRecurrentMob(BlockPos pos, ServerLevel level) {
         if (pos.getY() < 40) {
-            return level.random.nextBoolean() ? GrimbralEntities.CAMPANERO_CIEGO : GrimbralEntities.VIGIA;
+            return level.getRandom().nextBoolean() ? GrimbralEntities.CAMPANERO_CIEGO : GrimbralEntities.VIGIA;
         }
-        float r = level.random.nextFloat();
+        float r = level.getRandom().nextFloat();
         if (r < 0.35f) return GrimbralEntities.DESOLLADO;
         if (r < 0.65f) return GrimbralEntities.VIGIA;
         if (r < 0.88f) return GrimbralEntities.CAMPANERO_CIEGO;
